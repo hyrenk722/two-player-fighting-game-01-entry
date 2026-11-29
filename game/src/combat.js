@@ -1,6 +1,6 @@
 // Ember Clash — combat resolution: hitboxes, blocking, projectiles, sparks.
 // Decides what lands; render.js only shows it.
-import { ARENA, MOVES } from './config.js';
+import { ARENA, MAX_METER, MOVES } from './config.js';
 import { isAttackActive, moveDamage, takeHit } from './fighters.js';
 
 export function attackHitbox(f) {
@@ -14,13 +14,6 @@ export function attackHitbox(f) {
     w: reach,
     h: 46,
   };
-}
-
-export function bodiesOverlap(a, b) {
-  return (
-    Math.abs(a.x - b.x) < (a.def.width + b.def.width) / 2 &&
-    Math.abs(a.y - b.y) < (a.def.height + b.def.height) / 2
-  );
 }
 
 function hitboxHitsBody(box, f) {
@@ -37,6 +30,9 @@ function hitboxHitsBody(box, f) {
 // object when a hit lands, null otherwise.
 export function resolveMelee(attacker, defender, fx) {
   if (!isAttackActive(attacker) || attacker.hasHit) return null;
+  // A special is a fireball, not a melee swing: its damage comes only from
+  // the projectile, so a point-blank special never deals double damage.
+  if (attacker.move === 'special') return null;
   if (defender.state === 'ko') return null;
   const box = attackHitbox(attacker);
   if (!hitboxHitsBody(box, defender)) return null;
@@ -45,11 +41,11 @@ export function resolveMelee(attacker, defender, fx) {
   const blocked = defender.blocking && defender.state === 'block';
   const damage = moveDamage(attacker, attacker.move);
   takeHit(defender, damage, move.knockback, blocked);
-  attacker.meter = Math.min(100, attacker.meter + move.meterGain);
+  attacker.meter = Math.min(MAX_METER, attacker.meter + move.meterGain);
   const sparkX = defender.x + defender.facing * (defender.def.width / 2);
   const sparkY = defender.y - defender.def.height * 0.62;
   fx.spawnSparks(sparkX, sparkY, blocked ? '#9fd8ff' : '#ffd23f', blocked ? 8 : 22);
-  fx.spawnDamageNumber(sparkX, sparkY - 30, blocked ? 'BLOCK' : `-${damage}`, blocked ? '#9fd8ff' : '#ffffff');
+  fx.spawnDamageNumber(sparkX, sparkY - 30, blocked ? 'BLOCK -1' : `-${damage}`, blocked ? '#9fd8ff' : '#ffffff');
   return {
     type: blocked ? 'block' : 'hit',
     damage,
@@ -93,7 +89,7 @@ export function updateProjectiles(projectiles, fighters, fx) {
           const blocked = f.blocking && f.state === 'block';
           takeHit(f, p.damage, 7, blocked);
           fx.spawnSparks(p.x, p.y, blocked ? '#9fd8ff' : '#ff7a1a', blocked ? 6 : 16);
-          fx.spawnDamageNumber(p.x, p.y - 30, blocked ? 'BLOCK' : `-${p.damage}`, blocked ? '#9fd8ff' : '#ffffff');
+          fx.spawnDamageNumber(p.x, p.y - 30, blocked ? 'BLOCK -1' : `-${p.damage}`, blocked ? '#9fd8ff' : '#ffffff');
           events.push({ type: blocked ? 'block' : 'hit', damage: p.damage, hitstop: 8, attacker: p.owner, defender: f });
           consumed = true;
           break;

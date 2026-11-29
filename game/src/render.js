@@ -1,6 +1,6 @@
 // Ember Clash — all drawing: stage, fighters, projectiles, HUD, banners,
 // menu. Reads game state, writes only pixels.
-import { ARENA, MAX_HEALTH, MAX_METER } from './config.js';
+import { ARENA, MAX_HEALTH, MAX_METER, SPECIAL_METER_COST } from './config.js';
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -395,12 +395,12 @@ export function drawHud(ctx, fighters, timerSeconds, roundNumber) {
   // Special-ready hint.
   ctx.font = 'bold 16px Arial, sans-serif';
   ctx.textAlign = 'left';
-  if (p1.meter >= 25 && p1.specialCooldown <= 0) {
+  if (p1.meter >= SPECIAL_METER_COST && p1.specialCooldown <= 0) {
     ctx.fillStyle = '#38bdf8';
     ctx.fillText('SPECIAL READY  [H]', 40, 128);
   }
   ctx.textAlign = 'right';
-  if (p2.meter >= 25 && p2.specialCooldown <= 0) {
+  if (p2.meter >= SPECIAL_METER_COST && p2.specialCooldown <= 0) {
     ctx.fillStyle = '#38bdf8';
     ctx.fillText('[NUM 3]  SPECIAL READY', 1240, 128);
   }
@@ -473,17 +473,12 @@ export function drawMenu(ctx, cpuMode, time) {
   });
 
   // Start button.
-  const pulse = 1 + Math.sin(time / 250) * 0.03;
-  ctx.save();
-  ctx.translate(640, 560);
-  ctx.scale(pulse, pulse);
   ctx.fillStyle = '#ffb020';
-  roundRect(ctx, -170, -34, 340, 68, 12);
+  roundRect(ctx, 470, 526, 340, 68, 12);
   ctx.fill();
   ctx.fillStyle = '#1a1a1a';
   ctx.font = 'bold 34px Arial, sans-serif';
-  ctx.fillText('FIGHT  (Enter)', 0, 12);
-  ctx.restore();
+  ctx.fillText('FIGHT  (Enter)', 640, 572);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '20px Arial, sans-serif';

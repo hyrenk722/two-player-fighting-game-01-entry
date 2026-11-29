@@ -1,6 +1,6 @@
 // Ember Clash — fighter state: one object per combatant, plus the moves that
 // change it. No drawing here, no input here: pure state transitions.
-import { ARENA, GRAVITY, MAX_HEALTH, MAX_METER, MOVES, WALK_FRICTION } from './config.js';
+import { ARENA, GRAVITY, MAX_HEALTH, MAX_METER, MOVES, SPECIAL_METER_COST, WALK_FRICTION } from './config.js';
 
 export function createFighter(def, side) {
   const startX = side === 0 ? ARENA.WIDTH * 0.32 : ARENA.WIDTH * 0.68;
@@ -59,8 +59,8 @@ export function canAct(f) {
 export function startAttack(f, moveName) {
   if (!canAct(f)) return false;
   if (moveName === 'special') {
-    if (f.specialCooldown > 0 || f.meter < 25) return false;
-    f.meter -= 25;
+    if (f.specialCooldown > 0 || f.meter < SPECIAL_METER_COST) return false;
+    f.meter -= SPECIAL_METER_COST;
     f.specialCooldown = MOVES.special.cooldownFrames;
   }
   f.move = moveName;

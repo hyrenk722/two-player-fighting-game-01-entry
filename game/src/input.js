@@ -15,6 +15,12 @@ export class Input {
     this.onKeyUp = (e) => {
       this.held.delete(e.code);
     };
+    // Losing focus (Alt-Tab) swallows keyup: clear held keys so no fighter
+    // keeps walking or blocking on its own after the player comes back.
+    this.onBlur = () => {
+      this.held.clear();
+      this.pressed.clear();
+    };
     this.onClick = (e) => {
       const rect = canvas.getBoundingClientRect();
       const scaleX = canvas.width / rect.width;
@@ -26,6 +32,7 @@ export class Input {
     };
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur);
     canvas.addEventListener('click', this.onClick);
   }
 

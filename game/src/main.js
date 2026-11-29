@@ -28,6 +28,7 @@ const game = {
   screenFrame: 0,
   hitstop: 0,
   shake: 0,
+  pendingKo: null,
   cpuMode: false,
   winner: null,
   roundWinner: null,
@@ -35,11 +36,17 @@ const game = {
   time: 0,
 };
 
+function setStatus(text) {
+  const el = document.getElementById('status');
+  if (el) el.textContent = text;
+}
+
 function startMatch() {
   game.fighters[0].roundsWon = 0;
   game.fighters[1].roundsWon = 0;
   game.roundNumber = 1;
   game.winner = null;
+  game.pendingKo = null;
   startRound();
 }
 
@@ -50,6 +57,7 @@ function startRound() {
   game.screen = 'intro';
   game.screenFrame = 0;
   game.hitstop = 0;
+  setStatus(`Round ${game.roundNumber}: Kestrel versus Bramble.`);
 }
 
 function endRound(winner, loser, byTimeout) {
@@ -65,8 +73,10 @@ function endRound(winner, loser, byTimeout) {
   winner.stateFrame = 0;
   sfx.ko();
   fx.spawnSparks(loser.x, loser.y - 80, '#ffd23f', 24);
+  setStatus(`${winner.def.name} wins round ${game.roundNumber}.`);
   if (winner.roundsWon >= ROUNDS_TO_WIN) {
     game.winner = winner;
+    setStatus(`${winner.def.name} wins the match. Press R for a rematch.`);
   }
 }
 
@@ -75,6 +85,13 @@ function tickFight() {
 
   if (game.hitstop > 0) {
     game.hitstop -= 1;
+    return;
+  }
+  if (game.pendingKo) {
+    // The killing blow's hit-stop has played out: now end the round.
+    const pk = game.pendingKo;
+    game.pendingKo = null;
+    endRound(pk.winner, pk.loser, false);
     return;
   }
 
@@ -108,6 +125,12 @@ function tickFight() {
   updateFighter(p1, p2, in1);
   updateFighter(p2, p1, in2);
   separateFighters(p1, p2);
+  // separateFighters can push a fighter through a wall for a frame: clamp back.
+  for (const f of game.fighters) {
+    const half = f.def.width / 2;
+    if (f.x < ARENA.LEFT_WALL + half) f.x = ARENA.LEFT_WALL + half;
+    if (f.x > ARENA.RIGHT_WALL - half) f.x = ARENA.RIGHT_WALL - half;
+  }
 
   // Takeoff sound + landing dust, from the state change itself.
   game.fighters.forEach((f, i) => {
@@ -141,6 +164,11 @@ function tickFight() {
   const loser = dead[0];
   if (loser) {
     const winner = loser === p1 ? p2 : p1;
+    if (game.hitstop > 0) {
+      // Let the killing blow's hit-stop play before the round ends.
+      game.pendingKo = { winner, loser };
+      return;
+    }
     endRound(winner, loser, false);
   }
 }
@@ -154,6 +182,11 @@ function tick() {
     input.endFrame();
     return;
   }
+
+  // Keys pressed during hit-stop are kept, not swallowed: hit-stop freezes
+  // the fight for a few frames, and a jab pressed inside it must still come
+  // out when the freeze lifts instead of vanishing with endFrame().
+  const inHitstop = game.screen === 'fight' && game.hitstop > 0;
 
   switch (game.screen) {
     case 'menu': {
@@ -199,7 +232,7 @@ function tick() {
       break;
   }
   fx.update();
-  input.endFrame();
+  if (!inHitstop) input.endFrame();
 }
 
 function clickedStartButton() {
@@ -299,7 +332,8 @@ function stageScene(name) {
 
 const params = new URLSearchParams(window.location.search);
 const scene = params.get('scene');
-if (scene) stageScene(scene);
+const KNOWN_SCENES = ['cover', 'hit', 'special', 'ko'];
+if (scene && KNOWN_SCENES.includes(scene)) stageScene(scene);
 
 // Test hook for the maker's own play-tests: state only, no cheats in play.
 window.__emberClash = {
