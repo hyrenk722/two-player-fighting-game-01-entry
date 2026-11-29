@@ -1,7 +1,7 @@
 // Ember Clash — combat resolution: hitboxes, blocking, projectiles, sparks.
 // Decides what lands; render.js only shows it.
 import { ARENA, MAX_METER, MOVES } from './config.js';
-import { isAttackActive, moveDamage, takeHit } from './fighters.js';
+import { isAttackActive, isBlocking, moveDamage, takeHit } from './fighters.js';
 
 export function attackHitbox(f) {
   const m = MOVES[f.move];
@@ -26,9 +26,11 @@ function hitboxHitsBody(box, f) {
   );
 }
 
-// Resolve one attacker's active frames against the defender. Returns an event
-// object when a hit lands, null otherwise.
-export function resolveMelee(attacker, defender, fx) {
+// Check one attacker's active frames against the defender WITHOUT applying
+// damage: both directions are checked on the state at the start of the tick
+// first, so two attacks landing on the same frame trade instead of the
+// first one erasing the second by putting its attacker into hitstun.
+export function checkMeleeHit(attacker, defender) {
   if (!isAttackActive(attacker) || attacker.hasHit) return null;
   // A special is a fireball, not a melee swing: its damage comes only from
   // the projectile, so a point-blank special never deals double damage.
@@ -38,18 +40,27 @@ export function resolveMelee(attacker, defender, fx) {
   if (!hitboxHitsBody(box, defender)) return null;
   attacker.hasHit = true;
   const move = MOVES[attacker.move];
-  const blocked = defender.blocking && defender.state === 'block';
-  const damage = moveDamage(attacker, attacker.move);
-  takeHit(defender, damage, move.knockback, blocked);
-  attacker.meter = Math.min(MAX_METER, attacker.meter + move.meterGain);
-  const sparkX = defender.x + defender.facing * (defender.def.width / 2);
-  const sparkY = defender.y - defender.def.height * 0.62;
-  fx.spawnSparks(sparkX, sparkY, blocked ? '#9fd8ff' : '#ffd23f', blocked ? 8 : 22);
-  fx.spawnDamageNumber(sparkX, sparkY - 30, blocked ? 'BLOCK -1' : `-${damage}`, blocked ? '#9fd8ff' : '#ffffff');
   return {
-    type: blocked ? 'block' : 'hit',
-    damage,
+    damage: moveDamage(attacker, attacker.move),
+    blocked: isBlocking(defender),
     hitstop: move.hitstop,
+    knockback: move.knockback,
+    meterGain: move.meterGain,
+    sparkX: defender.x + defender.facing * (defender.def.width / 2),
+    sparkY: defender.y - defender.def.height * 0.62,
+  };
+}
+
+// Apply a hit checkMeleeHit already confirmed: damage, sparks, meter.
+export function applyMeleeHit(attacker, defender, hit, fx) {
+  takeHit(defender, hit.damage, hit.knockback, hit.blocked);
+  attacker.meter = Math.min(MAX_METER, attacker.meter + hit.meterGain);
+  fx.spawnSparks(hit.sparkX, hit.sparkY, hit.blocked ? '#9fd8ff' : '#ffd23f', hit.blocked ? 8 : 22);
+  fx.spawnDamageNumber(hit.sparkX, hit.sparkY - 30, hit.blocked ? 'BLOCK -1' : `-${hit.damage}`, hit.blocked ? '#9fd8ff' : '#ffffff');
+  return {
+    type: hit.blocked ? 'block' : 'hit',
+    damage: hit.damage,
+    hitstop: hit.hitstop,
     attacker,
     defender,
   };
@@ -86,7 +97,7 @@ export function updateProjectiles(projectiles, fighters, fx) {
           p.y > f.y - f.def.height &&
           p.y < f.y
         ) {
-          const blocked = f.blocking && f.state === 'block';
+          const blocked = isBlocking(f);
           takeHit(f, p.damage, 7, blocked);
           fx.spawnSparks(p.x, p.y, blocked ? '#9fd8ff' : '#ff7a1a', blocked ? 6 : 16);
           fx.spawnDamageNumber(p.x, p.y - 30, blocked ? 'BLOCK -1' : `-${p.damage}`, blocked ? '#9fd8ff' : '#ffffff');

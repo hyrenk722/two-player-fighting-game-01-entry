@@ -3,7 +3,7 @@
 // owns hits, render.js owns pixels.
 import { ARENA, FIGHTER_DEFS, MOVES, ROUNDS_TO_WIN, ROUND_TIME_SECONDS } from './config.js';
 import { createFighter, resetFighterForRound, separateFighters, updateFighter } from './fighters.js';
-import { createProjectile, resolveMelee, updateProjectiles } from './combat.js';
+import { applyMeleeHit, checkMeleeHit, createProjectile, updateProjectiles } from './combat.js';
 import { Fx } from './fx.js';
 import { Input } from './input.js';
 import { Sfx } from './audio.js';
@@ -29,6 +29,7 @@ const game = {
   hitstop: 0,
   shake: 0,
   pendingKo: null,
+  pendingDraw: false,
   cpuMode: false,
   winner: null,
   roundWinner: null,
@@ -47,6 +48,7 @@ function startMatch() {
   game.roundNumber = 1;
   game.winner = null;
   game.pendingKo = null;
+  game.pendingDraw = false;
   startRound();
 }
 
@@ -94,6 +96,12 @@ function tickFight() {
     endRound(pk.winner, pk.loser, false);
     return;
   }
+  if (game.pendingDraw) {
+    // A double KO's hit-stop has played out: replay the round now.
+    game.pendingDraw = false;
+    startRound();
+    return;
+  }
 
   game.timer -= 1 / 60;
   if (game.timer <= 0) {
@@ -134,15 +142,19 @@ function tickFight() {
 
   // Takeoff sound + landing dust, from the state change itself.
   game.fighters.forEach((f, i) => {
-    if (before[i].state !== 'jump' && f.state === 'jump') sfx.jump();
+    // Only a real takeoff (idle/walk -> jump) plays the jump sound: an air
+    // attack ending also returns to 'jump', and that is not a takeoff.
+    if ((before[i].state === 'idle' || before[i].state === 'walk') && f.state === 'jump') sfx.jump();
     if (!before[i].onGround && f.onGround) fx.spawnDust(f.x, f.y);
   });
 
   const events = [];
-  const e1 = resolveMelee(p1, p2, fx);
-  if (e1) events.push(e1);
-  const e2 = resolveMelee(p2, p1, fx);
-  if (e2) events.push(e2);
+  // Two-phase melee: check both directions on the state at the start of the
+  // tick, then apply both. Two attacks landing on the same frame trade.
+  const hit1 = checkMeleeHit(p1, p2);
+  const hit2 = checkMeleeHit(p2, p1);
+  if (hit1) events.push(applyMeleeHit(p1, p2, hit1, fx));
+  if (hit2) events.push(applyMeleeHit(p2, p1, hit2, fx));
   events.push(...updateProjectiles(game.projectiles, game.fighters, fx));
 
   for (const e of events) {
@@ -157,7 +169,12 @@ function tickFight() {
 
   const dead = game.fighters.filter((f) => f.hp <= 0);
   if (dead.length === 2) {
-    // Double KO: nobody takes the round, replay it like a drawn timeout.
+    // Double KO: nobody takes the round, replay it like a drawn timeout —
+    // after the killing blows' hit-stop, like a single KO.
+    if (game.hitstop > 0) {
+      game.pendingDraw = true;
+      return;
+    }
     startRound();
     return;
   }

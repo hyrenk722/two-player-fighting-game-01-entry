@@ -56,6 +56,13 @@ export function canAct(f) {
   return f.state === 'idle' || f.state === 'walk' || f.state === 'jump';
 }
 
+// A fighter counts as blocking while holding away in 'block', or still
+// holding away through 'blockstun': a second hit arriving mid-stun is
+// blocked too, for chip damage, instead of landing full.
+export function isBlocking(f) {
+  return f.blocking && (f.state === 'block' || f.state === 'blockstun');
+}
+
 export function startAttack(f, moveName) {
   if (!canAct(f)) return false;
   if (moveName === 'special') {
@@ -113,7 +120,8 @@ export function updateFighter(f, foe, input) {
   // A fighter already blocking stays blocking while still holding away:
   // canAct() alone excludes the 'block' state, which used to flicker the
   // guard off every other frame and let hits through at random phases.
-  f.blocking = f.onGround && holdingAway && (canAct(f) || f.state === 'block');
+  // 'blockstun' counts too, so a chained second hit is still blocked.
+  f.blocking = f.onGround && holdingAway && (canAct(f) || f.state === 'block' || f.state === 'blockstun');
 
   switch (f.state) {
     case 'idle':
@@ -148,6 +156,7 @@ export function updateFighter(f, foe, input) {
       else if (input.right) f.vx = f.def.speed * 0.9;
       if (input.jab) startAttack(f, 'jab');
       else if (input.kick) startAttack(f, 'kick');
+      else if (input.special) startAttack(f, 'special');
       break;
     }
     case 'block': {
@@ -209,13 +218,27 @@ export function updateFighter(f, foe, input) {
 }
 
 // Push overlapping fighters apart so bodies never sink into each other.
+// Wall-aware: a fighter with no room on its side stays put and the other
+// one takes the whole push, so nobody is shoved through a wall.
 export function separateFighters(a, b) {
   const minGap = (a.def.width + b.def.width) / 2 - 6;
   const gap = b.x - a.x;
-  if (Math.abs(gap) < minGap && a.onGround && b.onGround) {
-    const push = (minGap - Math.abs(gap)) / 2;
-    const dir = gap >= 0 ? 1 : -1;
-    a.x -= push * dir;
-    b.x += push * dir;
+  if (Math.abs(gap) >= minGap || !a.onGround || !b.onGround) return;
+  const left = gap >= 0 ? a : b;
+  const right = gap >= 0 ? b : a;
+  const overlap = minGap - Math.abs(gap);
+  const leftRoom = left.x - (ARENA.LEFT_WALL + left.def.width / 2);
+  const rightRoom = ARENA.RIGHT_WALL - right.def.width / 2 - right.x;
+  let pushLeft = overlap / 2;
+  let pushRight = overlap / 2;
+  if (pushLeft > leftRoom) {
+    pushRight += pushLeft - leftRoom;
+    pushLeft = Math.max(0, leftRoom);
   }
+  if (pushRight > rightRoom) {
+    pushLeft += pushRight - rightRoom;
+    pushRight = Math.max(0, rightRoom);
+  }
+  left.x -= pushLeft;
+  right.x += pushRight;
 }
