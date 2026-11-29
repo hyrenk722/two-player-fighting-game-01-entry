@@ -449,7 +449,7 @@ export function drawMenu(ctx, cpuMode, time) {
 
   // Fighter cards.
   const cards = [
-    { name: 'KESTREL', color: '#e5484d', blurb: 'Fast jabs, high jumps', keys: 'WASD move · F jab · G kick · H fireball' },
+    { name: 'KESTREL', color: '#e5484d', blurb: 'Fast jabs, double jump', keys: 'WASD move · F jab · G kick · H fireball' },
     { name: 'BRAMBLE', color: '#3fae5a', blurb: 'Slow, heavy, long reach', keys: 'Arrows move · NUM 1 jab · NUM 2 kick · NUM 3 fireball' },
   ];
   cards.forEach((c, i) => {

@@ -115,6 +115,26 @@ function check(name, ok) {
   check('double KO is detected as a draw (both dead)', dead.length === 2);
 }
 
+// 7. Kestrel double-jumps once in the air; Bramble cannot.
+{
+  const k = createFighter(FIGHTER_DEFS.kestrel, 0);
+  const b = createFighter(FIGHTER_DEFS.bramble, 1);
+  updateFighter(k, b, { ...idle, jump: true });
+  check('kestrel takes off', k.state === 'jump' && !k.onGround);
+  for (let t = 0; t < 10; t += 1) updateFighter(k, b, idle); // falling now
+  const vyFalling = k.vy;
+  updateFighter(k, b, { ...idle, jump: true });
+  check('kestrel double-jumps (vy reset upward)', k.usedAirJump && k.vy < vyFalling - 5);
+  const vyAfterDouble = k.vy;
+  updateFighter(k, b, { ...idle, jump: true });
+  check('kestrel cannot triple-jump', k.usedAirJump && k.vy > vyAfterDouble);
+  updateFighter(b, k, { ...idle, jump: true });
+  check('bramble takes off', b.state === 'jump' && !b.onGround);
+  for (let t = 0; t < 5; t += 1) updateFighter(b, k, idle);
+  updateFighter(b, k, { ...idle, jump: true });
+  check('bramble has no double jump', !b.usedAirJump);
+}
+
 if (failures > 0) {
   console.error(`${failures} test(s) failed`);
   process.exit(1);

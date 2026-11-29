@@ -29,6 +29,7 @@ export const FIGHTER_DEFS = {
     height: 230,
     speed: 4.6,
     jumpVelocity: -16.5,
+    doubleJump: true, // the hawk gets one extra jump in the air
     jabDamage: 5,
     kickDamage: 8,
     specialDamage: 11,
@@ -46,6 +47,7 @@ export const FIGHTER_DEFS = {
     height: 205,
     speed: 3.2,
     jumpVelocity: -14.5,
+    doubleJump: false, // the bulwark trades air mobility for reach and damage
     jabDamage: 7,
     kickDamage: 12,
     specialDamage: 14,

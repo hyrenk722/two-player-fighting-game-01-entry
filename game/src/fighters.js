@@ -22,6 +22,7 @@ export function createFighter(def, side) {
     hasHit: false,
     blocking: false,
     onGround: true,
+    usedAirJump: false,
     specialCooldown: 0,
     flash: 0, // white hit-flash frames left
   };
@@ -42,6 +43,7 @@ export function resetFighterForRound(f) {
   f.hasHit = false;
   f.blocking = false;
   f.onGround = true;
+  f.usedAirJump = false;
   f.specialCooldown = 0;
   f.flash = 0;
 }
@@ -154,6 +156,12 @@ export function updateFighter(f, foe, input) {
     case 'jump': {
       if (input.left) f.vx = -f.def.speed * 0.9;
       else if (input.right) f.vx = f.def.speed * 0.9;
+      // Kestrel's double jump: one extra hop in the air, then it is spent
+      // until the fighter lands again.
+      if (input.jump && f.def.doubleJump && !f.usedAirJump) {
+        f.vy = f.def.jumpVelocity * 0.9;
+        f.usedAirJump = true;
+      }
       if (input.jab) startAttack(f, 'jab');
       else if (input.kick) startAttack(f, 'kick');
       else if (input.special) startAttack(f, 'special');
@@ -206,6 +214,7 @@ export function updateFighter(f, foe, input) {
   if (f.y >= ARENA.GROUND_Y) {
     f.y = ARENA.GROUND_Y;
     f.vy = 0;
+    f.usedAirJump = false;
     if (!f.onGround && f.state === 'jump') {
       f.state = 'idle';
       f.stateFrame = 0;
