@@ -17,7 +17,7 @@ export class Fx {
         life: 14 + Math.floor(Math.random() * 10),
         maxLife: 24,
         color,
-        size: 3 + Math.random() * 4,
+        size: 5 + Math.random() * 5,
       });
     }
   }

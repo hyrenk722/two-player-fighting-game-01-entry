@@ -104,9 +104,16 @@ function tickFight() {
     if (f.state !== 'attack' || f.move !== 'special') f.projectileSpawned = false;
   }
 
+  const before = game.fighters.map((f) => ({ state: f.state, onGround: f.onGround }));
   updateFighter(p1, p2, in1);
   updateFighter(p2, p1, in2);
   separateFighters(p1, p2);
+
+  // Takeoff sound + landing dust, from the state change itself.
+  game.fighters.forEach((f, i) => {
+    if (before[i].state !== 'jump' && f.state === 'jump') sfx.jump();
+    if (!before[i].onGround && f.onGround) fx.spawnDust(f.x, f.y);
+  });
 
   const events = [];
   const e1 = resolveMelee(p1, p2, fx);
@@ -123,11 +130,15 @@ function tickFight() {
   }
 
   // Dust when a fighter lands.
-  for (const f of game.fighters) {
-    if (f.state === 'jump' && f.onGround && f.vy === 0 && f.stateFrame === 0) fx.spawnDust(f.x, f.y);
-  }
+  // (Landing dust + takeoff sound are handled right after updateFighter above.)
 
-  const loser = game.fighters.find((f) => f.hp <= 0);
+  const dead = game.fighters.filter((f) => f.hp <= 0);
+  if (dead.length === 2) {
+    // Double KO: nobody takes the round, replay it like a drawn timeout.
+    startRound();
+    return;
+  }
+  const loser = dead[0];
   if (loser) {
     const winner = loser === p1 ? p2 : p1;
     endRound(winner, loser, false);
@@ -168,7 +179,6 @@ function tick() {
       break;
     }
     case 'roundEnd': {
-      fx.update();
       if (game.screenFrame >= 150) {
         if (game.winner) game.screen = 'matchEnd';
         else {
@@ -264,7 +274,7 @@ function stageScene(name) {
   } else if (name === 'special') {
     p1.x = 420; p2.x = 820;
     p1.hp = 80; p2.hp = 100;
-    p1.meter = 5; p2.meter = 60;
+    p1.meter = 30; p2.meter = 60;
     game.timer = 52;
     p1.state = 'attack'; p1.move = 'special'; p1.moveFrame = 20; p1.stateFrame = 20;
     p2.state = 'block'; p2.stateFrame = 4; p2.blocking = true;

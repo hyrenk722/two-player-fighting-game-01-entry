@@ -25,8 +25,8 @@ export const FIGHTER_DEFS = {
     dark: '#7f1d1d',
     accent: '#ffb020',
     skin: '#f6c453',
-    width: 62,
-    height: 178,
+    width: 80,
+    height: 230,
     speed: 4.6,
     jumpVelocity: -16.5,
     jabDamage: 5,
@@ -42,8 +42,8 @@ export const FIGHTER_DEFS = {
     dark: '#14532d',
     accent: '#a3e635',
     skin: '#d9a066',
-    width: 96,
-    height: 158,
+    width: 124,
+    height: 205,
     speed: 3.2,
     jumpVelocity: -14.5,
     jabDamage: 7,
@@ -57,11 +57,11 @@ export const FIGHTER_DEFS = {
 export const MOVES = {
   jab: {
     startup: 4, active: 4, recovery: 9,
-    range: 78, hitstop: 4, knockback: 3, meterGain: 8,
+    range: 100, hitstop: 4, knockback: 3, meterGain: 8,
   },
   kick: {
     startup: 8, active: 5, recovery: 15,
-    range: 118, hitstop: 6, knockback: 6, meterGain: 12,
+    range: 150, hitstop: 6, knockback: 6, meterGain: 12,
   },
   special: {
     startup: 12, active: 2, recovery: 22,

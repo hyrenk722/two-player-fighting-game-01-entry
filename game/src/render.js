@@ -96,7 +96,9 @@ function drawKestrel(ctx, f, time) {
   } else {
     ctx.rotate(lean * f.facing);
   }
-  ctx.scale(f.facing, 1);
+  // Draw at the 178px-tall base art, scaled to the fighter's real height.
+  const artScale = d.height / 178;
+  ctx.scale(f.facing * artScale, artScale);
   const flash = f.flash > 0;
   const body = flash ? '#ffffff' : d.color;
   const dark = flash ? '#ffd9d9' : d.dark;
@@ -197,7 +199,9 @@ function drawBramble(ctx, f, time) {
   } else {
     ctx.rotate(lean * f.facing);
   }
-  ctx.scale(f.facing, 1);
+  // Draw at the 158px-tall base art, scaled to the fighter's real height.
+  const artScale = d.height / 158;
+  ctx.scale(f.facing * artScale, artScale);
   const flash = f.flash > 0;
   const body = flash ? '#ffffff' : d.color;
   const dark = flash ? '#d9ffd9' : d.dark;
@@ -491,7 +495,7 @@ export function drawMenu(ctx, cpuMode, time) {
 export function drawMatchEnd(ctx, winner, time) {
   ctx.fillStyle = 'rgba(20,8,32,0.6)';
   ctx.fillRect(0, 0, ARENA.WIDTH, ARENA.HEIGHT);
-  drawBanner(ctx, `${winner.def.name} WINS`, 'Press R for a rematch — or click REMATCH');
+  drawBanner(ctx, `${winner.def.name} WINS`, 'Press R for a rematch — or click anywhere');
   ctx.fillStyle = '#ffb020';
   ctx.font = 'bold 26px Arial, sans-serif';
   ctx.textAlign = 'center';

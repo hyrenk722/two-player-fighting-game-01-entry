@@ -46,9 +46,9 @@ export function resolveMelee(attacker, defender, fx) {
   const damage = moveDamage(attacker, attacker.move);
   takeHit(defender, damage, move.knockback, blocked);
   attacker.meter = Math.min(100, attacker.meter + move.meterGain);
-  const sparkX = defender.x - defender.facing * (defender.def.width / 2);
+  const sparkX = defender.x + defender.facing * (defender.def.width / 2);
   const sparkY = defender.y - defender.def.height * 0.62;
-  fx.spawnSparks(sparkX, sparkY, blocked ? '#9fd8ff' : '#ffd23f', blocked ? 6 : 14);
+  fx.spawnSparks(sparkX, sparkY, blocked ? '#9fd8ff' : '#ffd23f', blocked ? 8 : 22);
   fx.spawnDamageNumber(sparkX, sparkY - 30, blocked ? 'BLOCK' : `-${damage}`, blocked ? '#9fd8ff' : '#ffffff');
   return {
     type: blocked ? 'block' : 'hit',

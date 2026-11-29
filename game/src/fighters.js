@@ -110,7 +110,10 @@ export function updateFighter(f, foe, input) {
   }
 
   const holdingAway = (f.facing === 1 && input.left) || (f.facing === -1 && input.right);
-  f.blocking = f.onGround && holdingAway && canAct(f);
+  // A fighter already blocking stays blocking while still holding away:
+  // canAct() alone excludes the 'block' state, which used to flicker the
+  // guard off every other frame and let hits through at random phases.
+  f.blocking = f.onGround && holdingAway && (canAct(f) || f.state === 'block');
 
   switch (f.state) {
     case 'idle':
